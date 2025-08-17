@@ -1,0 +1,26 @@
+name: proxy-farm
+on:
+  schedule: [{cron: "*/5 * * * *"}]
+  workflow_dispatch:
+jobs:
+  proxy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: install tinyproxy
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tinyproxy
+      - name: configure tinyproxy
+        run: |
+          echo "Port 8888"          | sudo tee /etc/tinyproxy/tinyproxy.conf
+          echo "Allow 0.0.0.0/0"    | sudo tee -a /etc/tinyproxy/tinyproxy.conf
+          echo "Timeout 600"        | sudo tee -a /etc/tinyproxy/tinyproxy.conf
+          sudo systemctl restart tinyproxy
+      - name: grab cloudflared
+        run: |
+          curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o cloudflared
+          chmod +x cloudflared
+      - name: start tunnel
+        run: |
+          ./cloudflared tunnel --url http://localhost:8888 &
+          sleep 270   # 4 min 30 s
